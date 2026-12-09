@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Longévité</title>
+
+<style>
+html, body{
+    margin:0;
+    padding:0;
+    width:100%;
+    height:100%;
+    overflow:hidden;
+    background:#000000;
+    font-family:Tahoma, Arial, sans-serif;
+    transition: background-color 1.2s ease;
+    touch-action: none;
+    overscroll-behavior: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+#sphere{
+    position:fixed;
+    top:0;
+    left:0;
+    width:100vw;
+    height:100vh;
+    overflow:hidden;
+    pointer-events: none;
+}
+
+/* Full-width outer background bar */
+.sphereRow{
+    position:absolute;
+    left:0;
+    width:100vw;
+    transform:translateY(-50%);
+    white-space:nowrap;
+}
+
+/* Inner container providing safe 16px left/right margins */
+.sphereTrack{
+    position:relative;
+    width:calc(100vw - 32px);
+    height:100%;
+    margin:0 16px;
+}
+
+/* Inner background box (#000000) holding pure spectral colored text */
+.sphereText{
+    position:absolute;
+    top:50%;
+    background:#000000;
+    padding:2px 12px;
+    font-weight:bold;
+    letter-spacing:0.5px;
+    max-width:100%;
+    overflow:hidden;
+    text-overflow:ellipsis;
+}
+</style>
+</head>
+
+<body>
+
+<div id="sphere"></div>
+
+<script>
+// ======================================
+// 1. YOUR CUSTOM TEXT / AFFIRMATIONS
+// ======================================
+
+
+const numbers = ["Continuez d'apprendre bousculez vos habitudes et","testez sans cesse de nouvelles choses pour garder votre esprits en éveil","Nourrissez des relations profondes","partagez des rires réguliers et","cultivez ce précieux sentiment d'appartenance avec les personnes qui vous entourent","Portez un projet une passion"," ou une mission qui vous fait vibrer et","vous donne envie d'attaquer chaque journée avec une énergie débordante"];  
+
+// ======================================
+// 2. 24 PROGRAMS: 100% PURE COLOR-TO-COLOR PAIRS (JOY, CALM, CELLULAR VITALITY & HARMONY)
+// ======================================
+// ======================================
+// 2. VIVID 24 PROGRAMS: LUMINOUS COLOR-TO-COLOR PAIRS (JOY, CALM & ELEVATION)
+// ======================================
+const defaultProgramSeconds = 124.121212;
+
+const programs = [
+    // 1. Morning Serenity (Vivid sky-azure & bright cerulean-aqua bars)
+    { name: "1. Morning Serenity",      duration: 124.121212, bg: "#000000", barColors: ["#0066CC", "#00A8E8"], textColors: ["#72EFDD", "#FFF3B0", "#FFFFFF", "#80FFEA", "#FFE57F"] },
+    // 2. Cellular Renewal (Vivid emerald & bright spring-jade bars)
+    { name: "2. Cellular Renewal",      duration: 124.121212, bg: "#000000", barColors: ["#009E52", "#00C853"], textColors: ["#B9F6CA", "#FFFF00", "#FFFFFF", "#64FFDA", "#CCFF90"] },
+    // 3. Pure Joy (Vivid sunlit orange & radiant golden-amber bars)
+    { name: "3. Pure Joy",              duration: 124.121212, bg: "#000000", barColors: ["#FF6D00", "#FF9E00"], textColors: ["#FFFF00", "#FFFFFF", "#FFF59D", "#84FFFF", "#FFE57F"] },
+    // 4. Heart Coherence (Vivid emerald green & electric rose-magenta bars)
+    { name: "4. Heart Coherence",       duration: 124.121212, bg: "#000000", barColors: ["#00A859", "#D81B60"], textColors: ["#FF80AB", "#69F0AE", "#FFFFFF", "#FCE4EC", "#B9F6CA"] },
+    // 5. Tranquil Lagoon (Vivid turquoise & bright electric-teal bars)
+    { name: "5. Tranquil Lagoon",       duration: 124.121212, bg: "#000000", barColors: ["#00838F", "#00ACC1"], textColors: ["#84FFFF", "#00E5FF", "#FFFFFF", "#A7FFEB", "#FFFF8D"] },
+    // 6. Golden Vitality (Vivid saffron-gold & bright honey-amber bars)
+    { name: "6. Golden Vitality",       duration: 124.121212, bg: "#000000", barColors: ["#CC8400", "#FFB300"], textColors: ["#FFFF00", "#FFFFFF", "#FFF9C4", "#84FFFF", "#B9F6CA"] },
+    // 7. Inner Peace (Vivid royal-indigo & bright periwinkle-violet bars)
+    { name: "7. Inner Peace",           duration: 124.121212, bg: "#000000", barColors: ["#4527A0", "#651FFF"], textColors: ["#B388FF", "#84FFFF", "#FFFFFF", "#82B1FF", "#EA80FC"] },
+    // 8. Rose Bliss (Vivid berry-rose & bright hot-pink bars)
+    { name: "8. Rose Bliss",            duration: 124.121212, bg: "#000000", barColors: ["#C2185B", "#EC407A"], textColors: ["#FF80AB", "#FFE082", "#FFFFFF", "#EA80FC", "#FFFF8D"] },
+    // 9. Forest Bathing (Vivid leaf-green & bright lime-emerald bars)
+    { name: "9. Forest Bathing",        duration: 124.121212, bg: "#000000", barColors: ["#2E7D32", "#43A047"], textColors: ["#B9F6CA", "#FFFF8D", "#FFFFFF", "#64FFDA", "#CCFF90"] },
+    // 10. Solar Euphoria (Vivid vermilion-coral & bright scarlet-orange bars)
+    { name: "10. Solar Euphoria",       duration: 124.121212, bg: "#000000", barColors: ["#E64A19", "#FF3D00"], textColors: ["#FFFF00", "#FFFFFF", "#FFD180", "#84FFFF", "#FFF59D"] },
+    // 11. Clarity & Focus (Vivid cobalt & bright electric-blue bars)
+    { name: "11. Clarity & Focus",      duration: 124.121212, bg: "#000000", barColors: ["#1565C0", "#2979FF"], textColors: ["#80D8FF", "#FFFFFF", "#64FFDA", "#FFFF8D", "#B388FF"] },
+    // 12. Prana Breath (Vivid jade-cyan & bright mint-turquoise bars)
+    { name: "12. Prana Breath",         duration: 124.121212, bg: "#000000", barColors: ["#00897B", "#00BFA5"], textColors: ["#64FFDA", "#B2FF59", "#FFFFFF", "#84FFFF", "#FFFF8D"] },
+    // 13. Aurora Borealis (Vivid emerald-cyan & electric purple bars)
+    { name: "13. Aurora Borealis",      duration: 124.121212, bg: "#000000", barColors: ["#00BFA5", "#6200EA"], textColors: ["#64FFDA", "#EA80FC", "#B9F6CA", "#FFFFFF", "#00E5FF"] },
+    // 14. Spring Awakening (Vivid chartreuse-lime & bright cyan-turquoise bars)
+    { name: "14. Spring Awakening",     duration: 124.121212, bg: "#000000", barColors: ["#558B2F", "#0097A7"], textColors: ["#CCFF90", "#84FFFF", "#FFFF00", "#FFFFFF", "#69F0AE"] },
+    // 15. Rainbow Celebration (Full vivid 7-color chakra spectrum bars)
+    { name: "15. Rainbow Celebration",  duration: 124.121212, bg: "#000000", barColors: ["#D50000", "#FF6D00", "#FFD600", "#00C853", "#00B8D4", "#2962FF", "#AA00FF"], textColors: ["#FFFFFF", "#FFFF00", "#00FFFF", "#00FF00", "#FF80AB"] },
+    // 16. Grounded Earth (Vivid burnt-sienna & warm amber-terracotta bars)
+    { name: "16. Grounded Earth",       duration: 124.121212, bg: "#000000", barColors: ["#A8431B", "#D86026"], textColors: ["#FFE082", "#FFFFFF", "#B9F6CA", "#FFFF8D", "#FFCC80"] },
+    // 17. Lotus Sanctuary (Vivid magenta-orchid & bright ocean-cyan bars)
+    { name: "17. Lotus Sanctuary",      duration: 124.121212, bg: "#000000", barColors: ["#AD1457", "#00838F"], textColors: ["#FF80AB", "#84FFFF", "#FFF9C4", "#FFFFFF", "#EA80FC"] },
+    // 18. Champagne Radiance (Vivid rose-copper & bright golden-peach bars)
+    { name: "18. Champagne Radiance",   duration: 124.121212, bg: "#000000", barColors: ["#B56532", "#E08E45"], textColors: ["#FFFF8D", "#FFFFFF", "#FFCDD2", "#84FFFF", "#FFE082"] },
+    // 19. Sunset Warmth (Vivid purple-magenta & bright sunset-orange bars)
+    { name: "19. Sunset Warmth",        duration: 124.121212, bg: "#000000", barColors: ["#9C27B0", "#EF6C00"], textColors: ["#FFFF8D", "#FF80AB", "#FFFFFF", "#EA80FC", "#FFD180"] },
+    // 20. Ocean Breeze (Vivid sky-blue & bright sea-emerald bars)
+    { name: "20. Ocean Breeze",         duration: 124.121212, bg: "#000000", barColors: ["#0288D1", "#00897B"], textColors: ["#80D8FF", "#64FFDA", "#FFFFFF", "#FFFF8D", "#A7FFEB"] },
+    // 21. Harmonic Balance (Vivid cerulean-slate & bright teal-blue bars)
+    { name: "21. Harmonic Balance",     duration: 124.121212, bg: "#000000", barColors: ["#006064", "#1976D2"], textColors: ["#FFFFFF", "#84FFFF", "#FFE57F", "#B388FF", "#69F0AE"] },
+    // 22. Crown Elevation (Vivid amethyst-violet & bright electric-purple bars)
+    { name: "22. Crown Elevation",      duration: 124.121212, bg: "#000000", barColors: ["#6A1B9A", "#9C27B0"], textColors: ["#EA80FC", "#FFD740", "#84FFFF", "#FFFFFF", "#FFFF8D"] },
+    // 23. Moonlit Sanctuary (Bright silver-steel & luminous ice-blue bars)
+    { name: "23. Moonlit Sanctuary",    duration: 124.121212, bg: "#000000", barColors: ["#546E7A", "#78909C"], textColors: ["#FFFFFF", "#84FFFF", "#FFFF8D", "#EA80FC", "#B9F6CA"] },
+    // 24. Deep Stillness (Vivid ultramarine & bright royal-indigo bars)
+    { name: "24. Deep Stillness",       duration: 124.121212, bg: "#000000", barColors: ["#283593", "#3949AB"], textColors: ["#82B1FF", "#84FFFF", "#EA80FC", "#FFFFFF", "#FFFF8D"] }
+];
+
+const dnaStepFactors = [0.0, 0.25, 0.5, 0.75, 1.0, 0.75, 0.5, 0.25];
+
+let rowHeight = 36;
+let fontSize = 24;
+let levelCount = 33;
+
+function updateResponsiveSizing() {
+    rowHeight = Math.max(24, Math.min(36, Math.round(window.innerHeight / 25)));
+    fontSize = Math.round(rowHeight * 0.66);
+    levelCount = Math.ceil(window.innerHeight / rowHeight) + 2;
+}
+
+updateResponsiveSizing();
+window.addEventListener("resize", updateResponsiveSizing);
+
+let sphereItems = [];
+let sequenceDirection = 1;
+
+let phase = Math.PI;
+let currentProgramIndex = 0;
+let programRemainingSeconds = 0;
+let timerPaused = false;
+
+let colorIndex = 0;
+let stepCounter = 0;
+let previousDirection = -1;
+let lastFrameTime = 0;
+
+// 7.83 Hz SCHUMANN PULSE SETTINGS
+const schumannHz = 7.83;
+const pulseDepth = 0.1277139208173691;
+
+function applyProgram(index) {
+    currentProgramIndex = (index + programs.length) % programs.length;
+    const prog = programs[currentProgramIndex];
+
+    programRemainingSeconds = prog.duration || defaultProgramSeconds;
+    document.body.style.backgroundColor = prog.bg;
+
+    sphereItems.forEach((item, idx) => {
+        item.textColor = prog.textColors[idx % prog.textColors.length];
+        item.barColor = prog.barColors[idx % prog.barColors.length];
+    });
+}
+
+function nextIndex(i){ return (i + 1) % numbers.length; }
+function prevIndex(i){ return (i - 1 + numbers.length) % numbers.length; }
+function advanceIndex(i){ return sequenceDirection > 0 ? nextIndex(i) : prevIndex(i); }
+
+function createTopItem(){
+    let newIndex = sphereItems.length === 0 ? 0 : advanceIndex(sphereItems[0].index);
+    const prog = programs[currentProgramIndex];
+
+    const textColor = prog.textColors[colorIndex % prog.textColors.length];
+    const barColor = prog.barColors[colorIndex % prog.barColors.length];
+    const dnaFactor = dnaStepFactors[stepCounter % dnaStepFactors.length];
+
+    colorIndex++;
+    stepCounter++;
+
+    sphereItems.unshift({
+        index: newIndex,
+        value: String(numbers[newIndex]),
+        textColor: textColor,
+        barColor: barColor,
+        dnaFactor: dnaFactor,
+        level: 0
+    });
+}
+
+function drawSphere(){
+    const sphere = document.getElementById("sphere");
+    sphere.innerHTML = "";
+
+    sphereItems.forEach(item => {
+        const row = document.createElement("div");
+        row.className = "sphereRow";
+        row.style.backgroundColor = item.barColor;
+        row.style.height = rowHeight + "px";
+        row.style.top = (-rowHeight / 2 + item.level * rowHeight) + "px";
+
+        const track = document.createElement("div");
+        track.className = "sphereTrack";
+
+        const span = document.createElement("span");
+        span.className = "sphereText";
+        span.innerText = item.value;
+        span.style.color = item.textColor;
+        span.style.fontSize = fontSize + "px";
+
+        const pct = item.dnaFactor * 100;
+        span.style.left = pct + "%";
+        span.style.transform = `translate(-${pct}%, -50%)`;
+
+        track.appendChild(span);
+        row.appendChild(track);
+        sphere.appendChild(row);
+    });
+}
+
+function moveForward(step){
+    sphereItems.forEach(item => { item.level += step; });
+    sphereItems = sphereItems.filter(item => item.level < levelCount);
+    if(sphereItems.length === 0 || sphereItems[0].level >= 1){
+        createTopItem();
+    }
+}
+
+function moveBackward(step){
+    sphereItems.forEach(item => { item.level -= step; });
+    sphereItems = sphereItems.filter(item => item.level >= 0);
+    if(sphereItems.length === 0 || sphereItems[sphereItems.length-1].level <= levelCount-2){
+        const prog = programs[currentProgramIndex];
+        const newIndex = sphereItems.length === 0 ? 0 : advanceIndex(sphereItems[sphereItems.length - 1].index);
+
+        const textColor = prog.textColors[colorIndex % prog.textColors.length];
+        const barColor = prog.barColors[colorIndex % prog.barColors.length];
+        const dnaFactor = dnaStepFactors[stepCounter % dnaStepFactors.length];
+
+        colorIndex++;
+        stepCounter++;
+
+        sphereItems.push({
+            index: newIndex,
+            value: String(numbers[newIndex]),
+            textColor: textColor,
+            barColor: barColor,
+            dnaFactor: dnaFactor,
+            level: levelCount - 1
+        });
+    }
+}
+
+function loop(timestamp){
+   if (!lastFrameTime) lastFrameTime = timestamp;
+    const dt = timestamp - lastFrameTime;
+    lastFrameTime = timestamp;
+   if (!timerPaused) {
+        programRemainingSeconds -= dt / 1000;
+        if (programRemainingSeconds <= 0) {
+            applyProgram(currentProgramIndex + 1);
+        }
+    }
+
+   
+    const cycleDuration = 124.121212; //496.484848;
+    const deltaPhase = (1.939393 * Math.PI) / (cycleDuration * 60);
+
+    phase += deltaPhase;
+
+    const wave = Math.sin(phase);
+    const direction = wave >= 0 ? 1 : -1;
+    if(direction !== previousDirection){ sequenceDirection *= -1; }
+    previousDirection = direction;
+const speed = Math.abs(wave);
+const minInterval = 121.21212; //60.606060; // 121.21212
+const maxInterval = 242.42424; // 1939.393939
+
+
+const equivalentInterval =
+    maxInterval -
+    speed *
+    (
+        maxInterval -
+        minInterval
+    );
+
+const baseStep = (30 / equivalentInterval);
+const beatWave = Math.sin(2 * Math.PI * schumannHz * (timestamp / 1000));
+const step = baseStep * (1 + pulseDepth * beatWave);
+
+
+if(direction > 0){ moveForward(step); } else { moveBackward(step); }
+drawSphere();
+requestAnimationFrame(loop);
+}
+// ======================================
+// 4. KEYBOARD & RELIABLE MOBILE SWIPE CONTROLS
+// ======================================
+document.addEventListener("keydown", (e) => {
+if (e.key === "ArrowRight") {
+applyProgram(currentProgramIndex + 1);
+} else if (e.key === "ArrowLeft") {
+applyProgram(currentProgramIndex - 1);
+} else if (e.code === "Space") {
+e.preventDefault();
+timerPaused = !timerPaused;
+}
+});
+let swipeStartX = 0;
+let swipeStartY = 0;
+let isSwiping = false;
+let lastTapTime = 0;
+const swipeThreshold = 35;
+function enterFullscreen(){
+if(!document.fullscreenElement && document.documentElement.requestFullscreen){
+document.documentElement.requestFullscreen().catch(()=>{});
+}
+}
+window.addEventListener("touchstart", (e) => {
+if (e.touches.length === 1) {
+swipeStartX = e.touches[0].clientX;
+swipeStartY = e.touches[0].clientY;
+isSwiping = true;
+}
+}, { passive: false });
+window.addEventListener("touchmove", (e) => {
+if (!isSwiping) return;
+e.preventDefault();
+}, { passive: false });
+window.addEventListener("touchend", (e) => {
+if (!isSwiping || e.changedTouches.length === 0) return;
+isSwiping = false;
+const endX = e.changedTouches[0].clientX;
+const endY = e.changedTouches[0].clientY;
+const dx = endX - swipeStartX;
+const dy = endY - swipeStartY;
+if (Math.abs(dx) > swipeThreshold && Math.abs(dx) > Math.abs(dy)) {
+if (dx < 0) {
+applyProgram(currentProgramIndex + 1);
+} else {
+applyProgram(currentProgramIndex - 1);
+}
+return;
+}
+if (Math.abs(dx) < 15 && Math.abs(dy) < 15) {
+enterFullscreen();
+const now = Date.now();
+if (now - lastTapTime < 320) {
+timerPaused = !timerPaused;
+lastTapTime = 0;
+} else {
+lastTapTime = now;
+}
+}
+}, { passive: false });
+window.addEventListener("click", enterFullscreen, { once: true });
+window.addEventListener("load", ()=>{
+keepScreenAwake();
+updateResponsiveSizing();
+applyProgram(0);
+createTopItem();
+sphereItems[0].level = levelCount - 1;
+phase = Math.PI;
+drawSphere();
+requestAnimationFrame(loop);
+});
+let wakeLock = null;
+async function keepScreenAwake() {
+try {
+wakeLock = await navigator.wakeLock.request("screen");
+} catch (err) {}
+}
+document.addEventListener("visibilitychange", async () => {
+    if (wakeLock !== null && document.visibilityState === "visible") {
+        await keepScreenAwake();
+    }
+});
+</script>
+
+</body>
+</html>
