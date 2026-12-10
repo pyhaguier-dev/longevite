@@ -14,7 +14,6 @@ html, body{
     overflow:hidden;
     background:#000000;
     font-family:Tahoma, Arial, sans-serif;
-    transition: background-color 1.2s ease;
     touch-action: none;
     overscroll-behavior: none;
     user-select: none;
@@ -29,15 +28,18 @@ html, body{
     height:100vh;
     overflow:hidden;
     pointer-events: none;
+    contain: strict;
 }
 
-/* Full-width outer background bar */
+/* GPU-composited full-width bar */
 .sphereRow{
     position:absolute;
+    top:0;
     left:0;
     width:100vw;
-    transform:translateY(-50%);
     white-space:nowrap;
+    will-change: transform;
+    backface-visibility: hidden;
 }
 
 /* Inner container providing safe 16px left/right margins */
@@ -48,17 +50,18 @@ html, body{
     margin:0 16px;
 }
 
-/* Inner background box (#000000) holding pure spectral colored text */
+/* Unified complementary colored box holding glowing spectral text/glyphs */
 .sphereText{
     position:absolute;
     top:50%;
-    background:#000000;
-    padding:2px 12px;
+    padding:1px 10px;
     font-weight:bold;
-    letter-spacing:0.5px;
+    letter-spacing:1.2px;
     max-width:100%;
     overflow:hidden;
     text-overflow:ellipsis;
+    /* Single-pass GPU-friendly glow */
+    text-shadow: 0 0 7px currentColor;
 }
 </style>
 </head>
@@ -71,83 +74,130 @@ html, body{
 // ======================================
 // 1. YOUR CUSTOM TEXT / AFFIRMATIONS
 // ======================================
-
-
 const numbers = ["Continuez d'apprendre bousculez vos habitudes et","testez sans cesse de nouvelles choses pour garder votre esprits en éveil","Nourrissez des relations profondes","partagez des rires réguliers et","cultivez ce précieux sentiment d'appartenance avec les personnes qui vous entourent","Portez un projet une passion"," ou une mission qui vous fait vibrer et","vous donne envie d'attaquer chaque journée avec une énergie débordante"];  
 
+   
+
+
 // ======================================
-// 2. 24 PROGRAMS: 100% PURE COLOR-TO-COLOR PAIRS (JOY, CALM, CELLULAR VITALITY & HARMONY)
+// 2. FONT / LIGHT-LANGUAGE MODES (ARROW UP/DOWN OR SWIPE UP/DOWN)
 // ======================================
+let currentFontModeIndex = 0; // 0 = Metatronic, 1 = Sacred Geometry, 2 = Standard Readable Text
+
+const fontModes = [
+    {
+        name: "1. Metatronic Light-Language",
+        fontFamily: "'Segoe UI Symbol', 'Apple Symbols', 'Noto Sans Symbols 2', Tahoma, sans-serif",
+        letterSpacing: "0.5px",
+        fontScale: 0.78,
+        map: {
+            A: "⍙", B: "⏣", C: "⊏", D: "⟐", E: "⫿", F: "⊩", G: "⎆",
+            H: "⫲", I: "⏐", J: "⏌", K: "⋊", L: "⏋", M: "⩔", N: "⩘",
+            O: "◎", P: "⍁", Q: "⍟", R: "⍾", S: "⩗", T: "⏉", U: "⨆",
+            V: "⩒", W: "⩖", X: "⨉", Y: "⩚", Z: "⩛",
+            "0": "◉", "1": "∣", "2": "⫯", "3": "⫰", "4": "⊞",
+            "5": "⧆", "6": "⎊", "7": "⎉", "8": "⧇", "9": "⎋"
+        }
+    },
+    {
+        name: "2. Sacred Geometry Cipher",
+        fontFamily: "'Segoe UI Symbol', 'Apple Symbols', 'Noto Sans Symbols 2', Tahoma, sans-serif",
+        letterSpacing: "0.5px",
+        fontScale: 0.78,
+        map: {
+            A: "△", B: "◈", C: "☾", D: "▷", E: "☰", F: "⚯", G: "⍟",
+            H: "⧓", I: "⏐", J: "⟓", K: "⧖", L: "◺", M: "⧊", N: "⟠",
+            O: "❂", P: "◰", Q: "◉", R: "⟞", S: "∽", T: "⊤", U: "⊔",
+            V: "▽", W: "⧍", X: "❖", Y: "⩣", Z: "⧋",
+            "0": "○", "1": "│", "2": "Ⅱ", "3": "Ⅲ", "4": "✛",
+            "5": "⬠", "6": "⬡", "7": "✦", "8": "∞", "9": "✺"
+        }
+    },
+    {
+        name: "3. Standard Readable Text",
+        fontFamily: "Tahoma, Arial, sans-serif",
+        letterSpacing: "0.5px",
+        fontScale: 1.0,
+        map: null
+    }
+];
+
+function formatDisplayText(str) {
+    const mode = fontModes[currentFontModeIndex];
+    if (!mode.map) return str;
+    return str.toUpperCase().split("").map(ch => mode.map[ch] || ch).join("");
+}
+
+function cycleFontMode(delta) {
+    currentFontModeIndex = (currentFontModeIndex + delta + fontModes.length) % fontModes.length;
+    sphereItems.forEach(item => { item.dirty = true; });
+    renderSphereGPU();
+}
+
 // ======================================
-// 2. VIVID 24 PROGRAMS: LUMINOUS COLOR-TO-COLOR PAIRS (JOY, CALM & ELEVATION)
+// 3. ULTRA-BRIGHT 24 PROGRAMS: DISTINCT THEMATIC TEXT PALETTES
 // ======================================
 const defaultProgramSeconds = 124.121212;
 
 const programs = [
-    // 1. Morning Serenity (Vivid sky-azure & bright cerulean-aqua bars)
-    { name: "1. Morning Serenity",      duration: 124.121212, bg: "#000000", barColors: ["#0066CC", "#00A8E8"], textColors: ["#72EFDD", "#FFF3B0", "#FFFFFF", "#80FFEA", "#FFE57F"] },
-    // 2. Cellular Renewal (Vivid emerald & bright spring-jade bars)
-    { name: "2. Cellular Renewal",      duration: 124.121212, bg: "#000000", barColors: ["#009E52", "#00C853"], textColors: ["#B9F6CA", "#FFFF00", "#FFFFFF", "#64FFDA", "#CCFF90"] },
-    // 3. Pure Joy (Vivid sunlit orange & radiant golden-amber bars)
-    { name: "3. Pure Joy",              duration: 124.121212, bg: "#000000", barColors: ["#FF6D00", "#FF9E00"], textColors: ["#FFFF00", "#FFFFFF", "#FFF59D", "#84FFFF", "#FFE57F"] },
-    // 4. Heart Coherence (Vivid emerald green & electric rose-magenta bars)
-    { name: "4. Heart Coherence",       duration: 124.121212, bg: "#000000", barColors: ["#00A859", "#D81B60"], textColors: ["#FF80AB", "#69F0AE", "#FFFFFF", "#FCE4EC", "#B9F6CA"] },
-    // 5. Tranquil Lagoon (Vivid turquoise & bright electric-teal bars)
-    { name: "5. Tranquil Lagoon",       duration: 124.121212, bg: "#000000", barColors: ["#00838F", "#00ACC1"], textColors: ["#84FFFF", "#00E5FF", "#FFFFFF", "#A7FFEB", "#FFFF8D"] },
-    // 6. Golden Vitality (Vivid saffron-gold & bright honey-amber bars)
-    { name: "6. Golden Vitality",       duration: 124.121212, bg: "#000000", barColors: ["#CC8400", "#FFB300"], textColors: ["#FFFF00", "#FFFFFF", "#FFF9C4", "#84FFFF", "#B9F6CA"] },
-    // 7. Inner Peace (Vivid royal-indigo & bright periwinkle-violet bars)
-    { name: "7. Inner Peace",           duration: 124.121212, bg: "#000000", barColors: ["#4527A0", "#651FFF"], textColors: ["#B388FF", "#84FFFF", "#FFFFFF", "#82B1FF", "#EA80FC"] },
-    // 8. Rose Bliss (Vivid berry-rose & bright hot-pink bars)
-    { name: "8. Rose Bliss",            duration: 124.121212, bg: "#000000", barColors: ["#C2185B", "#EC407A"], textColors: ["#FF80AB", "#FFE082", "#FFFFFF", "#EA80FC", "#FFFF8D"] },
-    // 9. Forest Bathing (Vivid leaf-green & bright lime-emerald bars)
-    { name: "9. Forest Bathing",        duration: 124.121212, bg: "#000000", barColors: ["#2E7D32", "#43A047"], textColors: ["#B9F6CA", "#FFFF8D", "#FFFFFF", "#64FFDA", "#CCFF90"] },
-    // 10. Solar Euphoria (Vivid vermilion-coral & bright scarlet-orange bars)
-    { name: "10. Solar Euphoria",       duration: 124.121212, bg: "#000000", barColors: ["#E64A19", "#FF3D00"], textColors: ["#FFFF00", "#FFFFFF", "#FFD180", "#84FFFF", "#FFF59D"] },
-    // 11. Clarity & Focus (Vivid cobalt & bright electric-blue bars)
-    { name: "11. Clarity & Focus",      duration: 124.121212, bg: "#000000", barColors: ["#1565C0", "#2979FF"], textColors: ["#80D8FF", "#FFFFFF", "#64FFDA", "#FFFF8D", "#B388FF"] },
-    // 12. Prana Breath (Vivid jade-cyan & bright mint-turquoise bars)
-    { name: "12. Prana Breath",         duration: 124.121212, bg: "#000000", barColors: ["#00897B", "#00BFA5"], textColors: ["#64FFDA", "#B2FF59", "#FFFFFF", "#84FFFF", "#FFFF8D"] },
-    // 13. Aurora Borealis (Vivid emerald-cyan & electric purple bars)
-    { name: "13. Aurora Borealis",      duration: 124.121212, bg: "#000000", barColors: ["#00BFA5", "#6200EA"], textColors: ["#64FFDA", "#EA80FC", "#B9F6CA", "#FFFFFF", "#00E5FF"] },
-    // 14. Spring Awakening (Vivid chartreuse-lime & bright cyan-turquoise bars)
-    { name: "14. Spring Awakening",     duration: 124.121212, bg: "#000000", barColors: ["#558B2F", "#0097A7"], textColors: ["#CCFF90", "#84FFFF", "#FFFF00", "#FFFFFF", "#69F0AE"] },
-    // 15. Rainbow Celebration (Full vivid 7-color chakra spectrum bars)
-    { name: "15. Rainbow Celebration",  duration: 124.121212, bg: "#000000", barColors: ["#D50000", "#FF6D00", "#FFD600", "#00C853", "#00B8D4", "#2962FF", "#AA00FF"], textColors: ["#FFFFFF", "#FFFF00", "#00FFFF", "#00FF00", "#FF80AB"] },
-    // 16. Grounded Earth (Vivid burnt-sienna & warm amber-terracotta bars)
-    { name: "16. Grounded Earth",       duration: 124.121212, bg: "#000000", barColors: ["#A8431B", "#D86026"], textColors: ["#FFE082", "#FFFFFF", "#B9F6CA", "#FFFF8D", "#FFCC80"] },
-    // 17. Lotus Sanctuary (Vivid magenta-orchid & bright ocean-cyan bars)
-    { name: "17. Lotus Sanctuary",      duration: 124.121212, bg: "#000000", barColors: ["#AD1457", "#00838F"], textColors: ["#FF80AB", "#84FFFF", "#FFF9C4", "#FFFFFF", "#EA80FC"] },
-    // 18. Champagne Radiance (Vivid rose-copper & bright golden-peach bars)
-    { name: "18. Champagne Radiance",   duration: 124.121212, bg: "#000000", barColors: ["#B56532", "#E08E45"], textColors: ["#FFFF8D", "#FFFFFF", "#FFCDD2", "#84FFFF", "#FFE082"] },
-    // 19. Sunset Warmth (Vivid purple-magenta & bright sunset-orange bars)
-    { name: "19. Sunset Warmth",        duration: 124.121212, bg: "#000000", barColors: ["#9C27B0", "#EF6C00"], textColors: ["#FFFF8D", "#FF80AB", "#FFFFFF", "#EA80FC", "#FFD180"] },
-    // 20. Ocean Breeze (Vivid sky-blue & bright sea-emerald bars)
-    { name: "20. Ocean Breeze",         duration: 124.121212, bg: "#000000", barColors: ["#0288D1", "#00897B"], textColors: ["#80D8FF", "#64FFDA", "#FFFFFF", "#FFFF8D", "#A7FFEB"] },
-    // 21. Harmonic Balance (Vivid cerulean-slate & bright teal-blue bars)
-    { name: "21. Harmonic Balance",     duration: 124.121212, bg: "#000000", barColors: ["#006064", "#1976D2"], textColors: ["#FFFFFF", "#84FFFF", "#FFE57F", "#B388FF", "#69F0AE"] },
-    // 22. Crown Elevation (Vivid amethyst-violet & bright electric-purple bars)
-    { name: "22. Crown Elevation",      duration: 124.121212, bg: "#000000", barColors: ["#6A1B9A", "#9C27B0"], textColors: ["#EA80FC", "#FFD740", "#84FFFF", "#FFFFFF", "#FFFF8D"] },
-    // 23. Moonlit Sanctuary (Bright silver-steel & luminous ice-blue bars)
-    { name: "23. Moonlit Sanctuary",    duration: 124.121212, bg: "#000000", barColors: ["#546E7A", "#78909C"], textColors: ["#FFFFFF", "#84FFFF", "#FFFF8D", "#EA80FC", "#B9F6CA"] },
-    // 24. Deep Stillness (Vivid ultramarine & bright royal-indigo bars)
-    { name: "24. Deep Stillness",       duration: 124.121212, bg: "#000000", barColors: ["#283593", "#3949AB"], textColors: ["#82B1FF", "#84FFFF", "#EA80FC", "#FFFFFF", "#FFFF8D"] }
+    // 1. Morning Serenity
+    { name: "1. Morning Serenity",      duration: 124.121212, bg: "#000000", barColors: ["#0077FF", "#00C3FF"], textBgColor: "#3D00E0", textColors: ["#FFFF00", "#FFFFFF", "#80FFFF", "#FFF59D", "#A7FFEB"] },
+    // 2. Cellular Renewal
+    { name: "2. Cellular Renewal",      duration: 124.121212, bg: "#000000", barColors: ["#00C853", "#00E676"], textBgColor: "#C51162", textColors: ["#FFFF00", "#FFFFFF", "#B9F6CA", "#00FFFF", "#FFF59D"] },
+    // 3. Pure Joy
+    { name: "3. Pure Joy",              duration: 124.121212, bg: "#000000", barColors: ["#FF7B00", "#FFB700"], textBgColor: "#0033CC", textColors: ["#FFFF00", "#FFFFFF", "#84FFFF", "#FFF9C4", "#FFE57F"] },
+    // 4. Heart Coherence
+    { name: "4. Heart Coherence",       duration: 124.121212, bg: "#000000", barColors: ["#00C853", "#FF1744"], textBgColor: "#7B1FA2", textColors: ["#FFFF00", "#FFFFFF", "#B9F6CA", "#FF80AB", "#84FFFF"] },
+    // 5. Tranquil Lagoon
+    { name: "5. Tranquil Lagoon",       duration: 124.121212, bg: "#000000", barColors: ["#00ACC1", "#00E5FF"], textBgColor: "#4527A0", textColors: ["#FFFF00", "#FFFFFF", "#A7FFEB", "#FFF59D", "#84FFFF"] },
+    // 6. Golden Vitality
+    { name: "6. Golden Vitality",       duration: 124.121212, bg: "#000000", barColors: ["#FF9100", "#FFC400"], textBgColor: "#1A237E", textColors: ["#FFFF00", "#FFFFFF", "#84FFFF", "#FFF9C4", "#B9F6CA"] },
+    // 7. Inner Peace
+    { name: "7. Inner Peace",           duration: 124.121212, bg: "#000000", barColors: ["#5E35B1", "#7C4DFF"], textBgColor: "#00897B", textColors: ["#FFFF00", "#FFFFFF", "#FF80AB", "#E1BEE7", "#FFF59D"] },
+    // 8. Rose Bliss
+    { name: "8. Rose Bliss",            duration: 124.121212, bg: "#000000", barColors: ["#E91E63", "#FF4081"], textBgColor: "#1565C0", textColors: ["#FFFF00", "#FFFFFF", "#FFE082", "#84FFFF", "#FCE4EC"] },
+    // 9. Forest Bathing
+    { name: "9. Forest Bathing",        duration: 124.121212, bg: "#000000", barColors: ["#388E3C", "#64DD17"], textBgColor: "#AD1457", textColors: ["#FFFF00", "#FFFFFF", "#CCFF90", "#69F0AE", "#FFF59D"] },
+    // 10. Solar Euphoria
+    { name: "10. Solar Euphoria",       duration: 124.121212, bg: "#000000", barColors: ["#FF3D00", "#FF6D00"], textBgColor: "#0039CB", textColors: ["#FFFF00", "#FFFFFF", "#84FFFF", "#FFF59D", "#FFE082"] },
+    // 11. Clarity & Focus
+    { name: "11. Clarity & Focus",      duration: 124.121212, bg: "#000000", barColors: ["#1976D2", "#2979FF"], textBgColor: "#6A1B9A", textColors: ["#FFFF00", "#FFFFFF", "#84FFFF", "#FFF59D", "#B9F6CA"] },
+    // 12. Prana Breath
+    { name: "12. Prana Breath",         duration: 124.121212, bg: "#000000", barColors: ["#00BFA5", "#1DE9B6"], textBgColor: "#5E35B1", textColors: ["#FFFF00", "#FFFFFF", "#84FFFF", "#CCFF90", "#FFF59D"] },
+    // 13. Aurora Borealis
+    { name: "13. Aurora Borealis",      duration: 124.121212, bg: "#000000", barColors: ["#00E5FF", "#7C4DFF"], textBgColor: "#311B92", textColors: ["#FFFF00", "#FFFFFF", "#84FFFF", "#B9F6CA", "#EA80FC"] },
+    // 14. Spring Awakening
+    { name: "14. Spring Awakening",     duration: 124.121212, bg: "#000000", barColors: ["#76FF03", "#00B8D4"], textBgColor: "#C51162", textColors: ["#FFFF00", "#FFFFFF", "#CCFF90", "#84FFFF", "#FFF9C4"] },
+    // 15. Rainbow Celebration
+    { name: "15. Rainbow Celebration",  duration: 124.121212, bg: "#000000", barColors: ["#FF1744", "#FF6D00", "#FFD600", "#00E676", "#00E5FF", "#2979FF", "#D500F9"], textBgColor: "#4A00B8", textColors: ["#FFFFFF", "#FFFF00", "#00FFFF", "#B9F6CA", "#FF80AB"] },
+    // 16. Grounded Earth
+    { name: "16. Grounded Earth",       duration: 124.121212, bg: "#000000", barColors: ["#D84315", "#FF7043"], textBgColor: "#00695C", textColors: ["#FFFF00", "#FFFFFF", "#FFD740", "#FFF59D", "#B9F6CA"] },
+    // 17. Lotus Sanctuary
+    { name: "17. Lotus Sanctuary",      duration: 124.121212, bg: "#000000", barColors: ["#D81B60", "#00ACC1"], textBgColor: "#00796B", textColors: ["#FFFF00", "#FFFFFF", "#EA80FC", "#FFF9C4", "#FF80AB"] },
+    // 18. Champagne Radiance
+    { name: "18. Champagne Radiance",   duration: 124.121212, bg: "#000000", barColors: ["#E67E22", "#FFA726"], textBgColor: "#1565C0", textColors: ["#FFFF00", "#FFFFFF", "#84FFFF", "#FFF9C4", "#FFE082"] },
+    // 19. Sunset Warmth
+    { name: "19. Sunset Warmth",        duration: 124.121212, bg: "#000000", barColors: ["#AB47BC", "#FF6D00"], textBgColor: "#283593", textColors: ["#FFFF00", "#FFFFFF", "#84FFFF", "#FFF59D", "#FF80AB"] },
+    // 20. Ocean Breeze
+    { name: "20. Ocean Breeze",         duration: 124.121212, bg: "#000000", barColors: ["#039BE5", "#00BFA5"], textBgColor: "#512DA8", textColors: ["#FFFF00", "#FFFFFF", "#84FFFF", "#A7FFEB", "#FFF59D"] },
+    // 21. Harmonic Balance
+    { name: "21. Harmonic Balance",     duration: 124.121212, bg: "#000000", barColors: ["#00838F", "#1E88E5"], textBgColor: "#6A1B9A", textColors: ["#FFFFFF", "#FFFF00", "#84FFFF", "#FFE57F", "#B9F6CA"] },
+    // 22. Crown Elevation
+    { name: "22. Crown Elevation",      duration: 124.121212, bg: "#000000", barColors: ["#8E24AA", "#D500F9"], textBgColor: "#00796B", textColors: ["#FFFF00", "#FFFFFF", "#FF80AB", "#FFF59D", "#EA80FC"] },
+    // 23. Moonlit Sanctuary
+    { name: "23. Moonlit Sanctuary",    duration: 124.121212, bg: "#000000", barColors: ["#78909C", "#90CAF9"], textBgColor: "#283593", textColors: ["#FFFFFF", "#FFFF00", "#84FFFF", "#FFF59D", "#EA80FC"] },
+    // 24. Deep Stillness
+    { name: "24. Deep Stillness",       duration: 124.121212, bg: "#000000", barColors: ["#304FFE", "#536DFE"], textBgColor: "#880E4F", textColors: ["#FFFFFF", "#FFFF00", "#84FFFF", "#69F0AE", "#FFF59D"] }
 ];
 
+// ======================================
+// 4. RESPONSIVE TLS PROPORTIONS & GPU DOM POOLING
+// ======================================
 const dnaStepFactors = [0.0, 0.25, 0.5, 0.75, 1.0, 0.75, 0.5, 0.25];
 
 let rowHeight = 36;
 let fontSize = 24;
 let levelCount = 33;
-
-function updateResponsiveSizing() {
-    rowHeight = Math.max(24, Math.min(36, Math.round(window.innerHeight / 25)));
-    fontSize = Math.round(rowHeight * 0.66);
-    levelCount = Math.ceil(window.innerHeight / rowHeight) + 2;
-}
-
-updateResponsiveSizing();
-window.addEventListener("resize", updateResponsiveSizing);
 
 let sphereItems = [];
 let sequenceDirection = 1;
@@ -157,7 +207,7 @@ let currentProgramIndex = 0;
 let programRemainingSeconds = 0;
 let timerPaused = false;
 
-let colorIndex = 0;
+let barToggleIndex = 0;
 let stepCounter = 0;
 let previousDirection = -1;
 let lastFrameTime = 0;
@@ -166,158 +216,230 @@ let lastFrameTime = 0;
 const schumannHz = 7.83;
 const pulseDepth = 0.1277139208173691;
 
-function applyProgram(index) {
-    currentProgramIndex = (index + programs.length) % programs.length;
-    const prog = programs[currentProgramIndex];
+// ORGANIC MULTI-LINE COLOR CLUSTERS + SINGLE-WORD HIGHLIGHTS
+//let activeTextColor = programs[0].textColors[0];
+let activeTextColor = "#FFFF00";
+let textColorStreakRemaining = 0;
 
-    programRemainingSeconds = prog.duration || defaultProgramSeconds;
-    document.body.style.backgroundColor = prog.bg;
+// Reusable DOM node pool so mobile browsers NEVER destroy/recreate elements per frame
+const sphereContainer = document.getElementById("sphere");
+const domPool = [];
 
-    sphereItems.forEach((item, idx) => {
-        item.textColor = prog.textColors[idx % prog.textColors.length];
-        item.barColor = prog.barColors[idx % prog.barColors.length];
-    });
+function getPooledNode() {
+    if (domPool.length > 0) {
+        const node = domPool.pop();
+node.row.style.display = "block";
+return node;
 }
-
+const row = document.createElement("div");
+row.className = "sphereRow";
+const track = document.createElement("div");
+track.className = "sphereTrack";
+const span = document.createElement("span");
+span.className = "sphereText";
+track.appendChild(span);
+row.appendChild(track);
+sphereContainer.appendChild(row);
+return { row, span };
+}
+function releasePooledNode(node) {
+if (!node) return;
+node.row.style.display = "none";
+domPool.push(node);
+}
+function updateResponsiveSizing() {
+  rowHeight = Math.max(24, Math.min(36, Math.round(window.innerHeight / 25)));
+    fontSize = Math.round(rowHeight * 0.66);
+    levelCount = Math.ceil(window.innerHeight / rowHeight) + 2;
+sphereItems.forEach(item => { item.dirty = true; });
+}
+updateResponsiveSizing();
+window.addEventListener("resize", updateResponsiveSizing);
+function getNextClusterTextColor(prog) {
+if (textColorStreakRemaining <= 0) {
+const palette = prog.textColors;
+let nextColor = palette[Math.floor(Math.random() * palette.length)];
+if (palette.length > 1) {
+while (nextColor === activeTextColor) {
+nextColor = palette[Math.floor(Math.random() * palette.length)];
+}
+}
+activeTextColor = nextColor;
+textColorStreakRemaining = Math.random() < 0.30
+? 1
+: Math.floor(2 + Math.random() * 5);
+}
+textColorStreakRemaining--;
+return activeTextColor;
+}
+function buildLineWordColors(textStr, prog) {
+const baseColor = getNextClusterTextColor(prog);
+const words = String(textStr).split(" ");
+const palette = prog.textColors;
+const highlightIndex = (words.length > 1 && Math.random() < 0.35)
+? Math.floor(Math.random() * words.length)
+: -1;
+return words.map((_, idx) => {
+if (idx === highlightIndex && palette.length > 1) {
+let accent = palette[Math.floor(Math.random() * palette.length)];
+while (accent === baseColor) {
+accent = palette[Math.floor(Math.random() * palette.length)];
+}
+return accent;
+}
+return baseColor;
+});
+}
+function applyProgram(index) {
+currentProgramIndex = (index + programs.length) % programs.length;
+const prog = programs[currentProgramIndex];
+programRemainingSeconds = prog.duration || defaultProgramSeconds;
+document.body.style.backgroundColor = prog.bg;
+textColorStreakRemaining = 0;
+sphereItems.forEach((item, idx) => {
+item.barColor = prog.barColors[idx % prog.barColors.length];
+item.wordColors = buildLineWordColors(item.value, prog);
+item.dirty = true;
+});
+}
 function nextIndex(i){ return (i + 1) % numbers.length; }
 function prevIndex(i){ return (i - 1 + numbers.length) % numbers.length; }
 function advanceIndex(i){ return sequenceDirection > 0 ? nextIndex(i) : prevIndex(i); }
-
 function createTopItem(){
-    let newIndex = sphereItems.length === 0 ? 0 : advanceIndex(sphereItems[0].index);
-    const prog = programs[currentProgramIndex];
-
-    const textColor = prog.textColors[colorIndex % prog.textColors.length];
-    const barColor = prog.barColors[colorIndex % prog.barColors.length];
-    const dnaFactor = dnaStepFactors[stepCounter % dnaStepFactors.length];
-
-    colorIndex++;
-    stepCounter++;
-
-    sphereItems.unshift({
-        index: newIndex,
-        value: String(numbers[newIndex]),
-        textColor: textColor,
-        barColor: barColor,
-        dnaFactor: dnaFactor,
-        level: 0
-    });
+let newIndex = sphereItems.length === 0 ? 0 : advanceIndex(sphereItems[0].index);
+const prog = programs[currentProgramIndex];
+const rawText = String(numbers[newIndex]);
+const barColor = prog.barColors[barToggleIndex % prog.barColors.length];
+const wordColors = buildLineWordColors(rawText, prog);
+const dnaFactor = dnaStepFactors[stepCounter % dnaStepFactors.length];
+barToggleIndex++;
+stepCounter++;
+sphereItems.unshift({
+index: newIndex,
+value: rawText,
+barColor: barColor,
+wordColors: wordColors,
+dnaFactor: dnaFactor,
+level: 0,
+node: getPooledNode(),
+dirty: true
+});
 }
-
-function drawSphere(){
-    const sphere = document.getElementById("sphere");
-    sphere.innerHTML = "";
-
-    sphereItems.forEach(item => {
-        const row = document.createElement("div");
-        row.className = "sphereRow";
-        row.style.backgroundColor = item.barColor;
-        row.style.height = rowHeight + "px";
-        row.style.top = (-rowHeight / 2 + item.level * rowHeight) + "px";
-
-        const track = document.createElement("div");
-        track.className = "sphereTrack";
-
-        const span = document.createElement("span");
-        span.className = "sphereText";
-        span.innerText = item.value;
-        span.style.color = item.textColor;
-        span.style.fontSize = fontSize + "px";
-
-        const pct = item.dnaFactor * 100;
-        span.style.left = pct + "%";
-        span.style.transform = `translate(-${pct}%, -50%)`;
-
-        track.appendChild(span);
-        row.appendChild(track);
-        sphere.appendChild(row);
-    });
+function renderSphereGPU(){
+const prog = programs[currentProgramIndex];
+const activeFont = fontModes[currentFontModeIndex];
+const scaledFontSize = Math.round(fontSize * (activeFont.fontScale || 1.0));
+for (let i = 0; i < sphereItems.length; i++) {
+const item = sphereItems[i];
+const { row, span } = item.node;
+// Only update DOM text/styles when an item is newly spawned or font/program changed
+if (item.dirty) {
+row.style.backgroundColor = item.barColor;
+row.style.height = rowHeight + "px";
+span.style.backgroundColor = prog.textBgColor;
+span.style.fontSize = scaledFontSize + "px";
+span.style.fontFamily = activeFont.fontFamily;
+span.style.letterSpacing = activeFont.letterSpacing;
+const pct = item.dnaFactor * 100;
+span.style.left = pct + "%";
+span.style.transform = "translate3d(-" + pct + "%, -50%, 0)";
+span.textContent = "";
+const words = item.value.split(" ");
+for (let wIdx = 0; wIdx < words.length; wIdx++) {
+const wordSpan = document.createElement("span");
+wordSpan.textContent = formatDisplayText(words[wIdx]) + (wIdx < words.length - 1 ? " " : "");
+wordSpan.style.color = (item.wordColors && item.wordColors[wIdx]) || prog.textColors[0];
+span.appendChild(wordSpan);
 }
-
+item.dirty = false;
+}
+// Pure GPU hardware-accelerated translation on every frame (zero CPU layout recalculation)
+const y = -rowHeight / 2 + item.level * rowHeight;
+row.style.transform = "translate3d(0, " + y + "px, 0)";
+}
+}
 function moveForward(step){
-    sphereItems.forEach(item => { item.level += step; });
-    sphereItems = sphereItems.filter(item => item.level < levelCount);
-    if(sphereItems.length === 0 || sphereItems[0].level >= 1){
-        createTopItem();
-    }
+for (let i = 0; i < sphereItems.length; i++) {
+sphereItems[i].level += step;
 }
-
+while (sphereItems.length > 0 && sphereItems[sphereItems.length - 1].level >= levelCount) {
+const removed = sphereItems.pop();
+releasePooledNode(removed.node);
+}
+if(sphereItems.length === 0 || sphereItems[0].level >= 1){
+createTopItem();
+}
+}
 function moveBackward(step){
-    sphereItems.forEach(item => { item.level -= step; });
-    sphereItems = sphereItems.filter(item => item.level >= 0);
-    if(sphereItems.length === 0 || sphereItems[sphereItems.length-1].level <= levelCount-2){
-        const prog = programs[currentProgramIndex];
-        const newIndex = sphereItems.length === 0 ? 0 : advanceIndex(sphereItems[sphereItems.length - 1].index);
-
-        const textColor = prog.textColors[colorIndex % prog.textColors.length];
-        const barColor = prog.barColors[colorIndex % prog.barColors.length];
-        const dnaFactor = dnaStepFactors[stepCounter % dnaStepFactors.length];
-
-        colorIndex++;
-        stepCounter++;
-
-        sphereItems.push({
-            index: newIndex,
-            value: String(numbers[newIndex]),
-            textColor: textColor,
-            barColor: barColor,
-            dnaFactor: dnaFactor,
-            level: levelCount - 1
-        });
-    }
+for (let i = 0; i < sphereItems.length; i++) {
+sphereItems[i].level -= step;
 }
-
+while (sphereItems.length > 0 && sphereItems[0].level < 0) {
+const removed = sphereItems.shift();
+releasePooledNode(removed.node);
+}
+if(sphereItems.length === 0 || sphereItems[sphereItems.length - 1].level <= levelCount - 2){
+const prog = programs[currentProgramIndex];
+const newIndex = sphereItems.length === 0 ? 0 : advanceIndex(sphereItems[sphereItems.length - 1].index);
+const rawText = String(numbers[newIndex]);
+const barColor = prog.barColors[barToggleIndex % prog.barColors.length];
+const wordColors = buildLineWordColors(rawText, prog);
+const dnaFactor = dnaStepFactors[stepCounter % dnaStepFactors.length];
+barToggleIndex++;
+stepCounter++;
+sphereItems.push({
+index: newIndex,
+value: rawText,
+barColor: barColor,
+wordColors: wordColors,
+dnaFactor: dnaFactor,
+level: levelCount - 1,
+node: getPooledNode(),
+dirty: true
+});
+}
+}
 function loop(timestamp){
-   if (!lastFrameTime) lastFrameTime = timestamp;
-    const dt = timestamp - lastFrameTime;
-    lastFrameTime = timestamp;
-   if (!timerPaused) {
-        programRemainingSeconds -= dt / 1000;
-        if (programRemainingSeconds <= 0) {
-            applyProgram(currentProgramIndex + 1);
-        }
-    }
-
-   
-    const cycleDuration = 124.121212; //496.484848;
-    const deltaPhase = (1.939393 * Math.PI) / (cycleDuration * 60);
-
-    phase += deltaPhase;
-
-    const wave = Math.sin(phase);
-    const direction = wave >= 0 ? 1 : -1;
-    if(direction !== previousDirection){ sequenceDirection *= -1; }
-    previousDirection = direction;
+if (!lastFrameTime) lastFrameTime = timestamp;
+const dt = timestamp - lastFrameTime;
+lastFrameTime = timestamp;
+if (!timerPaused) {
+programRemainingSeconds -= dt / 1000;
+if (programRemainingSeconds <= 0) {
+applyProgram(currentProgramIndex + 1);
+}
+}
+//const frameScale = dt / (1000 / 60);
+const cycleDuration = 124.121212;
+const deltaPhase = ((1.939393 * Math.PI) / (cycleDuration * 60)); //* frameScale;
+phase += deltaPhase;
+const wave = Math.sin(phase);
+const direction = wave >= 0 ? 1 : -1;
+if(direction !== previousDirection){ sequenceDirection *= -1; }
+previousDirection = direction;
 const speed = Math.abs(wave);
-const minInterval = 121.21212; //60.606060; // 121.21212
-const maxInterval = 242.42424; // 1939.393939
-
-
-const equivalentInterval =
-    maxInterval -
-    speed *
-    (
-        maxInterval -
-        minInterval
-    );
-
-const baseStep = (30 / equivalentInterval);
+const equivalentInterval = 242.42424 - speed * (242.42424 - 121.21212);
+const baseStep = (30 / equivalentInterval); // * frameScale;
 const beatWave = Math.sin(2 * Math.PI * schumannHz * (timestamp / 1000));
 const step = baseStep * (1 + pulseDepth * beatWave);
-
-
 if(direction > 0){ moveForward(step); } else { moveBackward(step); }
-drawSphere();
+renderSphereGPU();
 requestAnimationFrame(loop);
 }
 // ======================================
-// 4. KEYBOARD & RELIABLE MOBILE SWIPE CONTROLS
+// 5. KEYBOARD & 4-WAY MOBILE SWIPE CONTROLS
 // ======================================
 document.addEventListener("keydown", (e) => {
 if (e.key === "ArrowRight") {
 applyProgram(currentProgramIndex + 1);
 } else if (e.key === "ArrowLeft") {
 applyProgram(currentProgramIndex - 1);
+} else if (e.key === "ArrowUp") {
+e.preventDefault();
+cycleFontMode(-1);
+} else if (e.key === "ArrowDown") {
+e.preventDefault();
+cycleFontMode(1);
 } else if (e.code === "Space") {
 e.preventDefault();
 timerPaused = !timerPaused;
@@ -359,6 +481,14 @@ applyProgram(currentProgramIndex - 1);
 }
 return;
 }
+if (Math.abs(dy) > swipeThreshold && Math.abs(dy) >= Math.abs(dx)) {
+if (dy < 0) {
+cycleFontMode(1);
+} else {
+cycleFontMode(-1);
+}
+return;
+}
 if (Math.abs(dx) < 15 && Math.abs(dy) < 15) {
 enterFullscreen();
 const now = Date.now();
@@ -378,7 +508,7 @@ applyProgram(0);
 createTopItem();
 sphereItems[0].level = levelCount - 1;
 phase = Math.PI;
-drawSphere();
+renderSphereGPU();
 requestAnimationFrame(loop);
 });
 let wakeLock = null;
@@ -388,9 +518,9 @@ wakeLock = await navigator.wakeLock.request("screen");
 } catch (err) {}
 }
 document.addEventListener("visibilitychange", async () => {
-    if (wakeLock !== null && document.visibilityState === "visible") {
-        await keepScreenAwake();
-    }
+if (wakeLock !== null && document.visibilityState === "visible") {
+await keepScreenAwake();
+}
 });
 </script>
 
